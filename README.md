@@ -1,36 +1,42 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CampusFlow
 
-## Getting Started
+Campus room booking app for Modern Law College — Next.js (App Router) + Supabase.
 
-First, run the development server:
+## Stack
+
+- Next.js 16, TypeScript, Tailwind CSS v4 (design tokens in `app/globals.css`, ported from the Stitch "Academic Professional" design system)
+- Supabase: Postgres + Auth (email/password + Google) + Row Level Security
+- Deployed on Vercel
+
+## Local development
 
 ```bash
+npm install
+cp .env.local.example .env.local   # already filled in for the campusflow Supabase project
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Features
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- Public landing page with featured rooms
+- Email/password signup & login (Google login wired, needs Google Cloud credentials — see `setup_guide.md`)
+- **Find a Room**: filter by date, room type, minimum capacity
+- **Room detail**: hourly slot picker (7am–9pm), instant-confirm booking, double-booking prevented at the database level (Postgres exclusion constraint)
+- **My Bookings**: upcoming bookings + history, cancel
+- **Admin dashboard** (`/admin`, requires `role = 'admin'` in `profiles`): stat overview, room inventory CRUD, user role management, booking reports
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Database
 
-## Learn More
+Schema lives in `supabase/migrations/0001_init.sql` (already applied to the live project). Tables: `profiles`, `rooms`, `bookings`. RLS is enabled on all three; admins are users with `profiles.role = 'admin'`.
 
-To learn more about Next.js, take a look at the following resources:
+To promote a user to admin after they've signed up:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```sql
+update profiles set role = 'admin' where email = 'someone@example.com';
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Environment variables
 
-## Deploy on Vercel
+See `.env.local.example`. `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` are public by design and are also committed in `.env.production` for the Vercel build. The Gmail-related variables are optional — booking emails are silently skipped until they're set (see `setup_guide.md` sections 3.4–3.5).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Google login itself is configured in the Supabase dashboard (Authentication → Providers → Google), not via env vars.
